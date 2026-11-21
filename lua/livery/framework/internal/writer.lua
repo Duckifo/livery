@@ -1,0 +1,171 @@
+local Class = require("livery.framework.internal.class")
+
+-- TODO?: implement correct highlight input. Substitute for 
+-- set_hl_info.
+---@alias livery.Highlight vim.api.keyset.set_hl_info
+
+-- The index that determines the track_id of HistoryEntry
+-- instances.
+local history_track_index = 0
+
+---@class livery.CaptureMutation : livery.Class
+  --- An id that is used to track in what order captures
+  --- where assigned to. Assigned by the current state of
+  --- history_track_index.
+  ---@field track_id int
+  ---
+  --- The writer instance identifier to track if the
+  --- overwrite was internal (made inside of the same
+  --- writer).
+  ---@field owner table (often livery.Writer)
+  ---
+  --- The fields that were reassigned for the capture group
+  --- and the respective value.
+  ---@field fields Partial<livery.Highlight>
+  ---
+  --- What operation that is performed. Set assigns the
+  --- whole table, while patch patches the existing table.
+  ---@field operation "set"|"patch"
+  ---
+  ---@field New fun(s:self, fields: Partial<livery.Highlight>, table, op): self
+local CaptureMutation = Class.Define("CaptureMutation")
+function CaptureMutation:Init(fields, owner, op)
+  self.fields = fields
+  self.owner = owner
+  self.operation = op
+  self.track_id = history_track_index
+  history_track_index = history_track_index + 1
+end
+
+-- A writer represents a mapping of captures and highlight
+-- values. Tracks captures through mutations.
+---@class livery.Writer : livery.Class
+  --- Each change gets an CaptureMutation at the modified captures
+  --- id in this table. The complete field of a capture
+  --- represents it's history. On a merge the mutations of
+  --- each capture gets sorted by their track_id.
+  ---@field mutations table<string, livery.CaptureMutation[]>
+  ---
+  ---@field New fun(s: self): self
+local Writer = Class.Define("Writer")
+
+function Writer:Init()
+  self.mutations = {}
+  self.registry = {}
+end
+
+-- Flattens a list of mutations into a single highlight.
+---@param muts livery.CaptureMutation[]
+---@return livery.Highlight
+local function flatten_mutations(muts)
+  local highlight = {}
+  for _, mut in ipairs(muts) do
+    if mut.operation == "set" then highlight = mut.fields
+    else highlight = vim.tbl_extend("force",highlight,mut.fields) end
+  end
+  return highlight
+end
+
+---@param capture string
+---@return livery.Highlight?
+function Writer:get(capture)
+  if self.mutations[capture] == nil then return end
+  return flatten_mutations(self.mutations[capture])
+end
+
+---@return table<string,livery.Highlight>
+function Writer:build()
+  local build = {}
+  for capture, _ in pairs(self.mutations) do
+    build[capture] = self:get(capture)
+  end
+  return build
+end
+
+
+--- Sets a single capture to an highlight.
+---@param capture string
+---@param hl livery.Highlight
+function Writer:set(capture, hl)
+  self.mutations[capture] = self.mutations[capture] or {}
+  table.insert(self.mutations[capture],CaptureMutation:New(hl,self,"set"))
+end
+
+
+
+--- Extends a single capture with highlight fields. Is a merge
+--- with the existing highlight.
+function Writer:patch(capture, hl)
+  self.mutations[capture] = self.mutations[capture] or {}
+  table.insert(self.mutations[capture],CaptureMutation:New(hl,self,"patch"))
+end
+
+
+-- Returns the mutations out of a list mutations that has a
+-- track id larger then specified track id.
+---@param muts livery.CaptureMutation[]
+---@param tid int
+---@return livery.CaptureMutation[]
+local function all_mutataions_after(muts, tid)
+  local out = {}
+  for _, m in ipairs(muts) do
+    if m.track_id > tid then 
+      table.insert(out,m)
+    end
+  end
+  return out
+end
+
+-- Merge sorts two lists of sorted mutations, outputs the
+-- sorted combination.
+local function merge_sorted_mutations(a, b)
+  local out, i, j = {}, 1, 1
+  local na, nb = #a, #b
+  while i <= na and j <= nb do
+    if a[i].track_id <= b[j].track_id then
+      out[#out + 1] = a[i]; i = i + 1
+    else
+      out[#out + 1] = b[j]; j = j + 1
+    end
+  end
+  while i <= na do out[#out + 1] = a[i]; i = i + 1 end
+  while j <= nb do out[#out + 1] = b[j]; j = j + 1 end
+  return out
+end
+
+--- Creates a new writer extending self and second writer.
+--- Modifies self, and consumes other.
+---@param other livery.Writer
+function Writer:extend_writer(other)
+  for capture, muts in pairs(other.mutations) do
+    if self.mutations[capture] == nil then 
+      self.mutations[capture] = muts -- adopt the mutation.
+      goto continue
+    end
+
+    local effective_mutations = all_mutataions_after(muts, self.mutations[capture][1].track_id)
+    self.mutations[capture] = merge_sorted_mutations(self.mutations[capture], effective_mutations)
+
+    ::continue::
+  end
+end
+
+-- Maps the captures to respective highlight definition
+-- according to passed table.
+---@param m table<string, livery.Highlight>
+function Writer:map(m)
+  for capture, highlight in pairs(m) do
+    self:set(capture, highlight)
+  end
+end
+
+-- Works like :map but instead extends the existing
+-- highlight fields.
+---@param m table<string, livery.Highlight>
+function Writer:overlay(m)
+  for capture, highlight in pairs(m) do
+    self:patch(capture, highlight)
+  end
+end
+
+return Writer
