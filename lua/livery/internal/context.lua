@@ -1,0 +1,20 @@
+-- Small metadata record that holds colorscheme information.
+---@alias livery.Context
+---{
+  --- name: string,
+  --- version: string,
+  --- authors: string[]?,
+  --- website: string?,
+  --- license: string?,
+  --- background: "light"|"dark"|"both"
+---}
+
+---@alias livery.Context.user 
+---{
+  --- name: string,
+  --- version: string?,
+  --- authors: string[]?,
+  --- website: string?,
+  --- license: (string|"MIT"|"CC4"|"TODO")?,
+  --- background: "light"|"dark"|"both"
+---}

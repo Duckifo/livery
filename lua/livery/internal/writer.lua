@@ -1,8 +1,8 @@
-local Class = require("livery.framework.internal.class")
+local Class = require("livery.internal.class")
 
 -- TODO?: implement correct highlight input. Substitute for 
 -- set_hl_info.
----@alias livery.Highlight vim.api.keyset.set_hl_info
+---@alias livery.Highlight vim.api.keyset.highlight
 
 -- The index that determines the track_id of HistoryEntry
 -- instances.
@@ -100,22 +100,6 @@ function Writer:patch(capture, hl)
   table.insert(self.mutations[capture],CaptureMutation:New(hl,self,"patch"))
 end
 
-
--- Returns the mutations out of a list mutations that has a
--- track id larger then specified track id.
----@param muts livery.CaptureMutation[]
----@param tid int
----@return livery.CaptureMutation[]
-local function all_mutataions_after(muts, tid)
-  local out = {}
-  for _, m in ipairs(muts) do
-    if m.track_id > tid then 
-      table.insert(out,m)
-    end
-  end
-  return out
-end
-
 -- Merge sorts two lists of sorted mutations, outputs the
 -- sorted combination.
 local function merge_sorted_mutations(a, b)
@@ -133,21 +117,36 @@ local function merge_sorted_mutations(a, b)
   return out
 end
 
---- Creates a new writer extending self and second writer.
---- Modifies self, and consumes other.
----@param other livery.Writer
-function Writer:extend_writer(other)
-  for capture, muts in pairs(other.mutations) do
-    if self.mutations[capture] == nil then 
-      self.mutations[capture] = muts -- adopt the mutation.
+
+
+-- Merges right writer into left writer. Mutations are
+-- adopted from right writer by left writer.
+---@param left livery.Writer
+---@param right livery.Writer
+function Writer.merge_writer(left, right)
+
+  for capture, rmuts in pairs(right.mutations) do
+    if left.mutations[capture] == nil then 
+      left.mutations[capture] = rmuts -- adopt the mutation.
       goto continue
     end
 
-    local effective_mutations = all_mutataions_after(muts, self.mutations[capture][1].track_id)
-    self.mutations[capture] = merge_sorted_mutations(self.mutations[capture], effective_mutations)
+    local effective_mutations = rmuts
+    left.mutations[capture] = merge_sorted_mutations(left.mutations[capture], effective_mutations)
 
     ::continue::
   end
+end
+
+-- Sums the passed writers into a new writer. Mutations from
+-- the passed writers are adopted.
+---@param ... livery.Writer
+function Writer.sum_writers(...)
+  local sum = Writer:New()
+  for _, writer in ipairs({...}) do
+    sum:merge_writer(writer)
+  end
+  return sum
 end
 
 -- Maps the captures to respective highlight definition

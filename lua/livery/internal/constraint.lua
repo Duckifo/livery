@@ -1,4 +1,4 @@
-local classModule = require("livery.framework.internal.class")
+local classModule = require("livery.internal.class")
 
 ---@class livery.Constraint: livery.Class
 --- Validates the passed value, returns true if value is

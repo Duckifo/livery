@@ -1,4 +1,4 @@
-local Writer = require("livery.framework.internal.writer")
+local Writer = require("livery.internal.writer")
 local eq = MiniTest.expect.equality
 
 local T = MiniTest.new_set()
@@ -63,17 +63,17 @@ do
     hooks = { pre_case = function() wA, wB = Writer:New(), Writer:New() end}
   })
 
-  T["extend"]["Patch different fields from two writers"] = function()
+  T["extend"]["Patch different fields from two writers then merged"] = function()
     wA:patch("X", { A = true })
     wB:patch("X", { B = false })
-    Writer.extend_writer(wA,wB)
+    Writer.merge_writer(wA,wB)
     eq(wA:get("X"), { A = true, B = false }) 
   end
 
-  T["extend"]["Patch same field from two writers"] = function()
+  T["extend"]["Patch same field from two writers then merged"] = function()
     wA:patch("X", { A = true })
     wB:patch("X", { A = false })
-    Writer.extend_writer(wA,wB)
+    Writer.merge_writer(wA,wB)
     eq(wA:get("X"), { A = false }) 
   end
 
@@ -82,7 +82,7 @@ do
     wB:patch("X", { A = 2 })
     wA:patch("X", { A = 3 })
 
-    Writer.extend_writer(wA,wB)
+    Writer.merge_writer(wA,wB)
     eq(wA:get("X"), { A = 3 }) 
   end
 end

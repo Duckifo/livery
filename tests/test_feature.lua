@@ -1,6 +1,6 @@
-local Feature = require("livery.framework.internal.feature")
-local constraints = require("livery.framework.internal.constraint")
-local Writer = require("livery.framework.internal.writer")
+local Feature = require("livery.internal.feature")
+local constraints = require("livery.internal.constraint")
+local Writer = require("livery.internal.writer")
 local eq = MiniTest.expect.equality
 
 local context = {

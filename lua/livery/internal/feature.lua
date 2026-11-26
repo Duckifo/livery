@@ -1,4 +1,4 @@
-local classModule = require("livery.framework.internal.class")
+local classModule = require("livery.internal.class")
 
 ---@alias livery.Feature.applicant fun(w: livery.Writer, v: any)
 

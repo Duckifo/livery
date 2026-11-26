@@ -1,5 +1,5 @@
-local CollisionUtil = require("livery.framework.internal.collision")
-local Writer = require("livery.framework.internal.writer")
+local CollisionUtil = require("livery.internal.collision")
+local Writer = require("livery.internal.writer")
 local eq = MiniTest.expect.equality
 
 local w ---@type livery.Writer
