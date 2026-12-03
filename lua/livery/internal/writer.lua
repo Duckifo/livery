@@ -92,12 +92,18 @@ function Writer:set(capture, hl)
 end
 
 
-
 --- Extends a single capture with highlight fields. Is a merge
 --- with the existing highlight.
+---@param capture string
+---@param hl livery.Highlight
 function Writer:patch(capture, hl)
   self.mutations[capture] = self.mutations[capture] or {}
-  table.insert(self.mutations[capture],CaptureMutation:New(hl,self,"patch"))
+
+  -- A link operation is considered a 'set'
+  if vim.tbl_contains(vim.tbl_keys(hl), "link") 
+    then self:set(capture,hl)
+    else table.insert(self.mutations[capture],CaptureMutation:New(hl,self,"patch"))
+  end
 end
 
 -- Merge sorts two lists of sorted mutations, outputs the
