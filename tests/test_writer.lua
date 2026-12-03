@@ -45,6 +45,12 @@ do
     eq(w:get("X"), {A = false})
   end
 
+  T["mut"]["patches link field makes mutation of 'set'"] = function()
+    w:set("X", {A = true })
+    w:patch("X", { link = "Normal" })
+    eq(w.mutations.X[2].operation, "set")
+  end
+
   T["mut"]["Mapping more then one capture"] = function()
     local mapping = {
       X = { A = true },
