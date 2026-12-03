@@ -37,17 +37,40 @@ function CollisionModule.collect_field_collisions(collection)
     formatted[capture] = {}
 
     for _, mut in ipairs(muts) do
-      for field, _ in pairs(mut.fields) do
+      -- Set will append it's mutation to all registered
+      -- field entries within that capture. It also appends
+      -- it's own modification.
+
+      -- The fields that the mutation will be applied to.
+      -- Starts with mut.fields, copies and transforms into
+      -- set.
+      local fields_to_apply = vim.tbl_map(function()
+        return true
+      end, vim.tbl_extend("keep", mut.fields, {}))
+
+      if mut.operation == "set" then 
+        -- Insert the mutation into all the already existing
+        -- fields excluding the fields that are assigned to
+        -- by this mutation.
+        for field, _ in pairs(formatted[capture]) do
+          fields_to_apply[field] = true
+        end
+      end
+
+      for field, _ in pairs(fields_to_apply) do
         formatted[capture][field] = formatted[capture][field] or {}
         table.insert(formatted[capture][field], mut)
       end
     end
 
+    -- Remove captures with less then 2 mutations (no
+    -- collision occurred).
     formatted[capture] = filter_dict(function(v)
-      return vim.tbl_count(v) > 1
+      return #v > 1
     end, formatted[capture])
   end
 
+  -- remove empty captures.
   return filter_dict(function(v)
     return vim.tbl_count(v) > 0
   end, formatted)
