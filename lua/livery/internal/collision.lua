@@ -29,8 +29,8 @@ end
 ---        - CaptureMutation
 --- Y (capture):
 ---    ...
----@param collection table<string,livery.CaptureMutation[]>
----@return table<string,table<string,livery.CaptureMutation[]>>
+---@param collection table<any,livery.CaptureMutation[]>
+---@return table<any,table<string,livery.CaptureMutation[]>>
 function CollisionModule.collect_field_collisions(collection)
   local formatted = {}
   for capture, muts in pairs(collection) do

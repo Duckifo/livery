@@ -1,11 +1,11 @@
 local Class = require("livery.internal.class")
 local Writer = require("livery.internal.writer")
 local FeatureCollection = require("livery.interface.feature-collection")
+local customCaptures = require("livery.interface.custom-captures")
 
 ---@alias livery.Scheme.build.opts
 ---{
   --- apply_features: boolean,
-  --- keep_artifacts: boolean,
 ---}
 
 ---@alias livery.Scheme.opts 
@@ -28,7 +28,7 @@ local FeatureCollection = require("livery.interface.feature-collection")
 ---@field final livery.Writer
 ---
 --- Final raw mapping of colorscheme, from final:build()
----@field final_build table<string, livery.Highlight>
+---@field final_build table<any, livery.Highlight>
 ---
 --- Another framework interface that collects users
 --- features.
@@ -55,7 +55,17 @@ function Scheme:apply(ns)
 
   -- Apply to neovim:
   for capture, highlight in pairs(self.final_build) do
-    vim.api.nvim_set_hl(ns,capture,highlight)
+    -- Custom captures like terminal captures are applied
+    -- separately.
+    if vim.tbl_contains(customCaptures.terminal, capture) then
+      for i, TERM in ipairs(customCaptures.terminal) do
+        if capture == TERM then
+          vim.g["terminal_color_"..i-1] = highlight.fg
+        end
+      end
+    else
+      vim.api.nvim_set_hl(ns,capture,highlight)
+    end
   end
 end
 
@@ -63,6 +73,7 @@ end
 -- Build the finals from the static writer and the feature
 -- writers.
 ---@param opts livery.Scheme.build.opts
+---@return livery.Writer
 function Scheme:build(opts)
   local final = opts.apply_features
     and self.static
@@ -71,10 +82,7 @@ function Scheme:build(opts)
   self.final = final
   self.final_build = final:build()
 
-  if not opts.keep_artifacts then
-    -- remove feature writers.
-    self.final = nil
-  end
+  return self.final
 end
 
 -- Load the colorscheme into neovim.

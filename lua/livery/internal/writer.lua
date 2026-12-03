@@ -44,7 +44,7 @@ end
   --- id in this table. The complete field of a capture
   --- represents it's history. On a merge the mutations of
   --- each capture gets sorted by their track_id.
-  ---@field mutations table<string, livery.CaptureMutation[]>
+  ---@field mutations table<any, livery.CaptureMutation[]>
   ---
   ---@field New fun(s: self): self
 local Writer = Class.Define("Writer")
@@ -73,7 +73,7 @@ function Writer:get(capture)
   return flatten_mutations(self.mutations[capture])
 end
 
----@return table<string,livery.Highlight>
+---@return table<any,livery.Highlight>
 function Writer:build()
   local build = {}
   for capture, _ in pairs(self.mutations) do
@@ -84,8 +84,10 @@ end
 
 
 --- Sets a single capture to an highlight.
----@param capture string
+---@param capture string|livery.Identity|any
 ---@param hl livery.Highlight
+---@overload fun(capture: string|any, hl: livery.Highlight)
+---@overload fun(capture: livery.Identity, hl: {fg: string})
 function Writer:set(capture, hl)
   self.mutations[capture] = self.mutations[capture] or {}
   table.insert(self.mutations[capture],CaptureMutation:New(hl,self,"set"))
@@ -94,8 +96,10 @@ end
 
 --- Extends a single capture with highlight fields. Is a merge
 --- with the existing highlight.
----@param capture string
+---@param capture string|livery.Identity|any
 ---@param hl livery.Highlight
+---@overload fun(capture: string|any, hl: livery.Highlight)
+---@overload fun(capture: livery.Identity, hl: {fg: string})
 function Writer:patch(capture, hl)
   self.mutations[capture] = self.mutations[capture] or {}
 
@@ -157,7 +161,9 @@ end
 
 -- Maps the captures to respective highlight definition
 -- according to passed table.
----@param m table<string, livery.Highlight>
+---@param m table<string|livery.Identity|any, livery.Highlight>
+---@overload fun(m: table<string|any,livery.Highlight>)
+---@overload fun(m: table<livery.Identity,{fg:string}>)
 function Writer:map(m)
   for capture, highlight in pairs(m) do
     self:set(capture, highlight)
@@ -166,7 +172,9 @@ end
 
 -- Works like :map but instead extends the existing
 -- highlight fields.
----@param m table<string, livery.Highlight>
+---@param m table<string|livery.Identity|any, livery.Highlight>
+---@overload fun(m: table<string|any,livery.Highlight>)
+---@overload fun(m: table<livery.Identity,{fg:string}>)
 function Writer:overlay(m)
   for capture, highlight in pairs(m) do
     self:patch(capture, highlight)

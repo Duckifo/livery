@@ -15,6 +15,7 @@
 local livery = {}
 local Scheme = require("livery.interface.scheme")
 
+livery.term = require("livery.interface.custom-captures").terminal
 livery.constraints = require("livery.internal.constraint") --TODO: split interface from implementaitions. 
 
 -- Creates a new colorscheme instance for the framework
