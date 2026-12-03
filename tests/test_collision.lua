@@ -17,4 +17,14 @@ T["Writer patches field twise then find_collisions"] = function()
   }) 
 end
 
+T["Writer sets twise and all previous fields are collected as collision points"] = function()
+  w:set("X", { A1 = 1, A2 = 3 }) 
+  w:set("X", { B = 2 })
+
+  local collisions = CollisionUtil.collect_field_collisions(w.mutations) 
+  eq(collisions, {
+    X = { A1 = { w.mutations.X[1], w.mutations.X[3] }, A2 = { w.mutations.X[2], w.mutations.X[3] }}
+  }) 
+end
+
 return T
