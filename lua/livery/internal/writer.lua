@@ -27,13 +27,18 @@ local history_track_index = 0
   --- whole table, while patch patches the existing table.
   ---@field operation "set"|"patch"
   ---
-  ---@field New fun(s:self, fields: Partial<livery.Highlight>, table, op): self
+  ---
+  ---
+  ---
+  ---
+  ---@field New fun(s:self, fields: Partial<livery.Highlight>, table, op, debug_info): self
 local CaptureMutation = Class.Define("CaptureMutation")
-function CaptureMutation:Init(fields, owner, op)
+function CaptureMutation:Init(fields, owner, op, debug_info)
   self.fields = fields
   self.owner = owner
   self.operation = op
   self.track_id = history_track_index
+  self.debug_info = debug_info
   history_track_index = history_track_index + 1
 end
 
@@ -45,6 +50,10 @@ end
   --- represents it's history. On a merge the mutations of
   --- each capture gets sorted by their track_id.
   ---@field mutations table<any, livery.CaptureMutation[]>
+  ---
+  --- Whether the writer should include debug information
+  --- about the write calls in the mutations.
+  ---@field track_debug_info boolean
   ---
   ---@field New fun(s: self): self
 local Writer = Class.Define("Writer")
@@ -66,6 +75,7 @@ local function flatten_mutations(muts)
   return highlight
 end
 
+
 ---@param capture string
 ---@return livery.Highlight?
 function Writer:get(capture)
@@ -83,14 +93,45 @@ function Writer:build()
 end
 
 
+-- Internal set function, that accepts debug function id.
+---@private
+function Writer:_set(capture, hl, debug_fnid)
+  self.mutations[capture] = self.mutations[capture] or {}
+  table.insert(self.mutations[capture],CaptureMutation:New(
+    hl,
+    self,
+    "set",
+    debug_fnid and debug.getinfo(debug_fnid, "Sl") or nil
+  ))
+end
+
+-- Internal patch function, that accepts debug function id.
+---@private
+function Writer:_patch(capture, hl, debug_fnid)
+  self.mutations[capture] = self.mutations[capture] or {}
+
+  -- A link operation is considered a 'set'
+  if hl.link ~= nil
+    then self:_set(capture,hl,debug_fnid and debug_fnid+1 or nil)
+    else table.insert(
+      self.mutations[capture],
+      CaptureMutation:New(hl,self,"patch",
+        debug_fnid and debug.getinfo(debug_fnid, "Sl") or nil
+      )
+    )
+  end
+end
+
 --- Sets a single capture to an highlight.
 ---@param capture string|livery.Identity|any
 ---@param hl livery.Highlight
 ---@overload fun(capture: string|any, hl: livery.Highlight)
 ---@overload fun(capture: livery.Identity, hl: {fg: string})
 function Writer:set(capture, hl)
-  self.mutations[capture] = self.mutations[capture] or {}
-  table.insert(self.mutations[capture],CaptureMutation:New(hl,self,"set"))
+  if self.track_debug_info 
+    then self:_set(capture, hl, 3)
+    else self:_set(capture, hl)
+  end
 end
 
 
@@ -101,12 +142,9 @@ end
 ---@overload fun(capture: string|any, hl: livery.Highlight)
 ---@overload fun(capture: livery.Identity, hl: {fg: string})
 function Writer:patch(capture, hl)
-  self.mutations[capture] = self.mutations[capture] or {}
-
-  -- A link operation is considered a 'set'
-  if vim.tbl_contains(vim.tbl_keys(hl), "link") 
-    then self:set(capture,hl)
-    else table.insert(self.mutations[capture],CaptureMutation:New(hl,self,"patch"))
+  if self.track_debug_info
+    then self:_patch(capture, hl, 3)
+    else self:_patch(capture, hl)
   end
 end
 
@@ -166,7 +204,7 @@ end
 ---@overload fun(m: table<livery.Identity,{fg:string}>)
 function Writer:map(m)
   for capture, highlight in pairs(m) do
-    self:set(capture, highlight)
+    self:_set(capture, highlight, 3)
   end
 end
 
@@ -177,7 +215,7 @@ end
 ---@overload fun(m: table<livery.Identity,{fg:string}>)
 function Writer:overlay(m)
   for capture, highlight in pairs(m) do
-    self:patch(capture, highlight)
+    self:_patch(capture, highlight, 3)
   end
 end
 
