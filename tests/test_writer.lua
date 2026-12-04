@@ -59,6 +59,13 @@ do
     eq(type(w.mutations.X[1].debug_info),"table")
   end
 
+  T["mut"]["debug information is not captured when disabled"] = function()
+    w.track_debug_info = false 
+    w:set("X", { italic = true })
+
+    eq(type(w.mutations.X[1].debug_info),"nil")
+  end
+
   T["mut"]["Mapping more then one capture"] = function()
     local mapping = {
       X = { A = true },
