@@ -36,7 +36,8 @@ function FeatureCollection:get(id)
   end
 end
 
-function FeatureCollection:apply_feature_writers()
+---@param track_debug_info boolean
+function FeatureCollection:apply_feature_writers(track_debug_info)
   -- Sums all the feature writers into one single writer.
   -- And return that.
   local sum = Writer:New()
@@ -44,6 +45,7 @@ function FeatureCollection:apply_feature_writers()
   for _, feature in ipairs(self.features) do
     -- Need to build the feature first.
     local feature_writer = Writer:New()
+    feature_writer.track_debug_info = track_debug_info
     feature:apply(feature_writer)
 
     sum:merge_writer(feature_writer)  

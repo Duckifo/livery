@@ -5,6 +5,7 @@ local customCaptures = require("livery.interface.custom-captures")
 
 ---@alias livery.Scheme.build.opts
 ---{
+  --- track_debug_info: boolean,
   --- apply_features: boolean,
 ---}
 
@@ -20,7 +21,9 @@ local customCaptures = require("livery.interface.custom-captures")
 ---@field context livery.Context
 ---
 --- A normal writer used to write static highlights in the
---- global scope.
+--- global scope. Static does always track debug data, as it
+--- couldn't be retrieved at build later if not collected
+--- first.
 ---@field static livery.Writer
 ---
 --- The final build of the scheme. Is either built from
@@ -38,7 +41,10 @@ local customCaptures = require("livery.interface.custom-captures")
 local Scheme = Class.Define("Scheme")
 function Scheme:Init(opts)
   self.context = opts.context
+
   self.static = Writer:New()
+  self.static.track_debug_info = true
+
   self.features = FeatureCollection:New(self.context)
 end
 
@@ -77,7 +83,7 @@ end
 function Scheme:build(opts)
   local final = opts.apply_features
     and self.static
-    or  Writer.sum_writers(self.static, self.features:apply_feature_writers())
+    or  Writer.sum_writers(self.static, self.features:apply_feature_writers(opts.track_debug_info))
 
   self.final = final
   self.final_build = final:build()
