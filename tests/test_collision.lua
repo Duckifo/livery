@@ -22,7 +22,6 @@ T["Writer sets twise and all previous fields are collected as collision points"]
   w:set("X", { B = 2 })
 
   local collisions = CollisionUtil.collect_field_collisions(w.mutations) 
-  vim.print(w.mutations.X)
   eq(collisions, {
     X = { 
       A1 = { 
