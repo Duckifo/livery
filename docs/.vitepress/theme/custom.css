@@ -1,0 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Serif:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap');
+
+:root {
+  --vp-font-family-base: 'IBM Plex Sans', sans-serif;
+  --heading-font: 'Archivo', sans-serif;
+}
+
+
+.vp-doc div[class*='language-'] {
+  border-radius: 0;
+  border: 1px solid var(--vp-c-divider);
+}
+
+
+.vp-doc h1 {
+  font-family: var(--heading-font);
+  font-size: clamp(2.4rem, 5vw, 50pt);
+  font-weight: 650;
+  line-height: 1;
+  margin-bottom: 0rem;
+}
+
+.do-dont {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.do-dont .col {
+  border-radius: 8px;
+  padding: 4px 20px 12px;
+  border: 1px solid transparent;
+}
+
+.do-dont .col-title {
+  font-weight: 600;
+  font-size: 1.05rem;
+  margin: 16px 0 8px;
+}
+
+.do-dont .dont {
+  background: var(--vp-c-danger-soft);
+  border-color: var(--vp-c-danger-2);
+}
+
+.do-dont .do {
+  background: var(--vp-c-success-soft);
+  border-color: var(--vp-c-success-2);
+}
+
+.do-dont .dont .col-title { color: var(--vp-c-danger-1); }
+.do-dont .do .col-title { color: var(--vp-c-success-1); }
+
+/* Stack on narrow screens */
+@media (max-width: 640px) {
+  .do-dont {
+    grid-template-columns: 1fr;
+  }
+}

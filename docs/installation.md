@@ -38,8 +38,3 @@ It is recommended that livery is installed as a separate dependency to your colo
     dependencies = { "duckifo/livery" }
 } 
 ```
-
-
-
-
-

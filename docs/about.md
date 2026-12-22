@@ -1,12 +1,29 @@
 ---
 ---
-
-# <h1 align="center">Livery</h1>
-
 ---
 
 <p align="center"> <i>Livery is an opinionated neovim colorscheme development framework.</i> </p>
 
-While Neovim's approach at highlighting is extensive, and reasonably so. And is great for smaller and or static colorschemes. Neovim's primitive highlighting interface on it's own isn't meant to express complex conventions, like user options. Instead neovim leaves that to the maintainer to implement. Livery is one of many ways to express more complex conventions. 
+Neovim's highlight API is open-ended. You can build any colorscheme with it. It's also low-level, so conventions like user options are left to each maintainer. Livery is narrower on purpose. It gives up some of that freedom for structure, and it suits colorschemes that want offer options to their users.
 
+## Livery do's and no do's
 
+<div class="do-dont">
+<div class="col do">
+
+<p class="col-title">What livery does</p>
+
+- Sets up a structure for color assignation.
+- Manages user options.
+- Generates feature documentation.
+- Debugs livery made colorschemes.
+
+</div>
+<div class="col dont">
+
+<p class="col-title">What livery doesn't do</p>
+
+- Manages, transforms or appropriates colors.
+
+</div>
+</div>
